@@ -1,0 +1,560 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#35271F">
+
+    <meta name="description"
+          content="Sistema de administración para cafeterías">
+
+    <title>Café POS | Administración</title>
+
+    <!-- CSS PRINCIPAL -->
+    <link rel="stylesheet"
+          href="assets/css/styles.css">
+
+    <!-- FONT AWESOME -->
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+    >
+
+</head>
+
+<body>
+
+    <!-- =====================================
+         ENCABEZADO
+    ====================================== -->
+
+    <header class="app-header">
+
+        <div class="header-brand">
+
+            <div class="brand-icon">
+                <i class="fa-solid fa-mug-hot"></i>
+            </div>
+
+            <div>
+                <h1>Café POS</h1>
+                <p>Administración de cafetería</p>
+            </div>
+
+        </div>
+
+        <div class="header-status">
+
+            <span class="status-indicator"></span>
+
+            <span>Caja</span>
+
+        </div>
+
+    </header>
+
+
+    <!-- =====================================
+         CONTENIDO PRINCIPAL
+    ====================================== -->
+
+    <main id="app-content">
+
+
+        <!-- DASHBOARD -->
+
+        <section id="dashboard" class="screen active">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Panel principal</h2>
+                    <p>Resumen de tu cafetería</p>
+                </div>
+
+                <button class="icon-button"
+                        aria-label="Notificaciones">
+
+                    <i class="fa-regular fa-bell"></i>
+
+                </button>
+
+            </div>
+
+
+            <!-- VENTAS DEL DÍA -->
+
+            <article class="summary-card">
+
+                <div class="card-heading">
+
+                    <span>Ventas de hoy</span>
+
+                    <i class="fa-solid fa-money-bill-wave"></i>
+
+                </div>
+
+                <h3 id="daily-sales">$0</h3>
+
+                <p>Total vendido durante el día</p>
+
+            </article>
+
+
+            <!-- ESTADÍSTICAS -->
+
+            <div class="stats-grid">
+
+                <article class="stat-card">
+
+                    <div class="stat-icon">
+                        <i class="fa-solid fa-chair"></i>
+                    </div>
+
+                    <p>Mesas ocupadas</p>
+
+                    <h3 id="occupied-tables">0</h3>
+
+                </article>
+
+
+                <article class="stat-card">
+
+                    <div class="stat-icon">
+                        <i class="fa-solid fa-mug-hot"></i>
+                    </div>
+
+                    <p>Productos</p>
+
+                    <h3 id="total-products">0</h3>
+
+                </article>
+
+
+                <article class="stat-card">
+
+                    <div class="stat-icon">
+                        <i class="fa-solid fa-receipt"></i>
+                    </div>
+
+                    <p>Ventas realizadas</p>
+
+                    <h3 id="total-sales">0</h3>
+
+                </article>
+
+
+                <article class="stat-card">
+
+                    <div class="stat-icon">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+
+                    <p>Estado de caja</p>
+
+                    <h3 id="cash-status">Cerrada</h3>
+
+                </article>
+
+            </div>
+
+
+            <!-- ACCESOS RÁPIDOS -->
+
+            <div class="section-header">
+
+                <h2>Accesos rápidos</h2>
+
+            </div>
+
+            <div class="quick-actions">
+
+                <button data-screen="tables">
+
+                    <i class="fa-solid fa-plus"></i>
+
+                    <span>Nueva venta</span>
+
+                </button>
+
+
+                <button data-screen="products">
+
+                    <i class="fa-solid fa-mug-hot"></i>
+
+                    <span>Productos</span>
+
+                </button>
+
+
+                <button data-screen="cash">
+
+                    <i class="fa-solid fa-cash-register"></i>
+
+                    <span>Abrir caja</span>
+
+                </button>
+
+            </div>
+
+
+            <!-- ACTIVIDAD RECIENTE -->
+
+            <div class="section-header">
+
+                <h2>Actividad reciente</h2>
+
+            </div>
+
+            <div id="recent-activity"
+                 class="activity-container">
+
+                <div class="empty-state">
+
+                    <i class="fa-solid fa-clipboard-list"></i>
+
+                    <p>Aún no hay movimientos registrados</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- PRODUCTOS -->
+
+        <section id="products" class="screen">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Productos</h2>
+                    <p>Administra tu catálogo</p>
+                </div>
+
+                <button class="primary-button">
+
+                    <i class="fa-solid fa-plus"></i>
+
+                    Agregar
+
+                </button>
+
+            </div>
+
+            <div id="product-list">
+
+                <div class="empty-state">
+
+                    <i class="fa-solid fa-box-open"></i>
+
+                    <p>No hay productos registrados</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- MESAS -->
+
+        <section id="tables" class="screen">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Mesas</h2>
+                    <p>Gestiona los consumos y valores por cobrar</p>
+                </div>
+
+            </div>
+
+            <!-- CONTENEDOR UTILIZADO POR tables.js -->
+
+            <div id="tables-content"></div>
+
+        </section>
+
+
+        <!-- VENTAS -->
+
+        <section id="sales" class="screen">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Ventas</h2>
+                    <p>Registra pedidos y consulta el historial de ventas</p>
+                </div>
+
+            </div>
+
+            <!-- CONTENEDOR UTILIZADO POR sales.js -->
+
+            <div id="sales-content"></div>
+
+        </section>
+
+
+        <!-- CAJA -->
+
+        <section id="cash" class="screen">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Caja diaria</h2>
+                    <p>Control de ingresos y egresos</p>
+                </div>
+
+                <i class="fa-solid fa-cash-register section-icon"></i>
+
+            </div>
+
+            <div class="summary-card">
+
+                <p>Saldo actual</p>
+
+                <h3 id="cash-balance">$0</h3>
+
+            </div>
+
+            <div id="cash-content">
+
+                <div class="empty-state">
+
+                    <i class="fa-solid fa-wallet"></i>
+
+                    <p>No hay una caja abierta</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- INVENTARIO -->
+
+        <section id="inventory" class="screen">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Inventario</h2>
+                    <p>Control de existencias</p>
+                </div>
+
+                <i class="fa-solid fa-boxes-stacked section-icon"></i>
+
+            </div>
+
+            <div id="inventory-content">
+
+                <div class="empty-state">
+
+                    <i class="fa-solid fa-warehouse"></i>
+
+                    <p>Inventario pendiente de configurar</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- GASTOS -->
+
+        <section id="expenses" class="screen">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Gastos</h2>
+                    <p>Control de gastos operativos</p>
+                </div>
+
+                <button class="primary-button">
+
+                    <i class="fa-solid fa-plus"></i>
+
+                    Registrar
+
+                </button>
+
+            </div>
+
+            <div id="expenses-content">
+
+                <div class="empty-state">
+
+                    <i class="fa-solid fa-file-invoice-dollar"></i>
+
+                    <p>No hay gastos registrados</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- REPORTES -->
+
+        <section id="reports" class="screen">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Reportes</h2>
+                    <p>Estadísticas de tu cafetería</p>
+                </div>
+
+                <i class="fa-solid fa-chart-line section-icon"></i>
+
+            </div>
+
+            <div id="reports-content">
+
+                <div class="empty-state">
+
+                    <i class="fa-solid fa-chart-pie"></i>
+
+                    <p>Aún no hay información para mostrar</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- CONFIGURACIÓN -->
+
+        <section id="settings" class="screen">
+
+            <div class="section-header">
+
+                <div>
+                    <h2>Configuración</h2>
+                    <p>Administración del sistema</p>
+                </div>
+
+                <i class="fa-solid fa-gear section-icon"></i>
+
+            </div>
+
+            <div id="settings-content">
+
+                <button class="settings-option">
+
+                    <i class="fa-solid fa-store"></i>
+
+                    Datos del negocio
+
+                    <i class="fa-solid fa-chevron-right"></i>
+
+                </button>
+
+                <button class="settings-option">
+
+                    <i class="fa-solid fa-database"></i>
+
+                    Copias de seguridad
+
+                    <i class="fa-solid fa-chevron-right"></i>
+
+                </button>
+
+                <button class="settings-option">
+
+                    <i class="fa-solid fa-cloud-arrow-down"></i>
+
+                    Restaurar información
+
+                    <i class="fa-solid fa-chevron-right"></i>
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+
+    <!-- =====================================
+         NAVEGACIÓN INFERIOR
+    ====================================== -->
+
+    <nav class="bottom-nav">
+
+        <button class="nav-item active"
+                data-screen="dashboard">
+
+            <i class="fa-solid fa-house"></i>
+
+            <span>Inicio</span>
+
+        </button>
+
+
+        <button class="nav-item"
+                data-screen="products">
+
+            <i class="fa-solid fa-mug-hot"></i>
+
+            <span>Productos</span>
+
+        </button>
+
+
+        <button class="nav-item"
+                data-screen="tables">
+
+            <i class="fa-solid fa-chair"></i>
+
+            <span>Mesas</span>
+
+        </button>
+
+
+        <button class="nav-item"
+                data-screen="cash">
+
+            <i class="fa-solid fa-cash-register"></i>
+
+            <span>Caja</span>
+
+        </button>
+
+
+        <button class="nav-item"
+                data-screen="reports">
+
+            <i class="fa-solid fa-chart-line"></i>
+
+            <span>Reportes</span>
+
+        </button>
+
+    </nav>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script type="module"
+            src="assets/js/app.js"></script>
+
+</body>
+
+</html>
