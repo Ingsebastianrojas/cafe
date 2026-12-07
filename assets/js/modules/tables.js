@@ -16,6 +16,8 @@ const CURRENCY = new Intl.NumberFormat("es-CO", {
 
 let selectedTableId = null;
 let products = [];
+let isCheckingOut = false;
+
 
 
 // 2. INICIALIZAR
@@ -37,6 +39,7 @@ export async function initializeTables() {
 
             <div class="tables-toolbar">
                 <h3>Administración de mesas</h3>
+
                 <button type="button" data-action="add-table">
                     <i class="fa-solid fa-plus"></i>
                     Nueva mesa
@@ -52,13 +55,29 @@ export async function initializeTables() {
         </div>
     `;
 
+    // Evitar registrar varias veces el mismo evento.
+    container.removeEventListener("click", handleTableActions);
     container.addEventListener("click", handleTableActions);
 
     await renderTables();
 }
 
 
-// 3. MOSTRAR MESAS
+
+// 3. OBTENER JORNADA ACTIVA
+
+
+async function getActiveCashSession() {
+    const sessions = await getAllRecords("cashSessions");
+
+    return sessions.find(
+        session => session.status === "open"
+    ) || null;
+}
+
+
+
+// 4. MOSTRAR MESAS
 
 
 async function renderTables() {
@@ -69,14 +88,21 @@ async function renderTables() {
 
     if (tables.length === 0) {
         list.innerHTML = `
-            <p>No hay mesas registradas.
-            Utiliza el botón Nueva mesa para comenzar.</p>
+            <p>
+                No hay mesas registradas.
+                Utiliza el botón Nueva mesa para comenzar.
+            </p>
         `;
+
         document.getElementById("table-detail").innerHTML = "";
+        selectedTableId = null;
+
         return;
     }
 
-    if (!tables.some(table => table.id === selectedTableId)) {
+    if (!tables.some(
+        table => Number(table.id) === Number(selectedTableId)
+    )) {
         selectedTableId = tables[0].id;
     }
 
@@ -89,7 +115,7 @@ async function renderTables() {
                 type="button"
                 class="table-card ${occupied ? "occupied" : "available"}"
                 data-action="select-table"
-                data-id="${table.id}"
+                data-id="${Number(table.id)}"
             >
                 <strong>${escapeHTML(table.name)}</strong>
                 <span>${occupied ? "Ocupada" : "Disponible"}</span>
@@ -102,14 +128,15 @@ async function renderTables() {
 }
 
 
-// 4. DETALLE DE LA MESA
+
+// 5. DETALLE DE LA MESA
 
 
 async function renderTableDetail() {
     const tables = await getAllRecords("tables");
 
     const table = tables.find(
-        item => item.id === selectedTableId
+        item => Number(item.id) === Number(selectedTableId)
     );
 
     const detail = document.getElementById("table-detail");
@@ -120,7 +147,7 @@ async function renderTableDetail() {
     const total = calculateTotal(items);
 
     const productOptions = products.map(product => `
-        <option value="${product.id}">
+        <option value="${Number(product.id)}">
             ${escapeHTML(product.name)} -
             ${CURRENCY.format(Number(product.price))}
         </option>
@@ -167,14 +194,15 @@ async function renderTableDetail() {
                             <div>
                                 <strong>${escapeHTML(item.name)}</strong>
                                 <p>
-                                    ${item.quantity} ×
+                                    ${Number(item.quantity)} ×
                                     ${CURRENCY.format(item.price)}
                                 </p>
                             </div>
 
                             <strong>
                                 ${CURRENCY.format(
-                                    item.quantity * item.price
+                                    Number(item.quantity) *
+                                    Number(item.price)
                                 )}
                             </strong>
 
@@ -218,7 +246,8 @@ async function renderTableDetail() {
 }
 
 
-// 5. EVENTOS
+
+// 6. EVENTOS
 
 
 async function handleTableActions(event) {
@@ -259,7 +288,8 @@ async function handleTableActions(event) {
 }
 
 
-// 6. CREAR MESA
+
+// 7. CREAR MESA
 
 
 async function addTable() {
@@ -270,7 +300,9 @@ async function addTable() {
     const tables = await getAllRecords("tables");
 
     const exists = tables.some(
-        table => table.name.toLowerCase() === name.trim().toLowerCase()
+        table =>
+            String(table.name).toLowerCase() ===
+            name.trim().toLowerCase()
     );
 
     if (exists) {
@@ -290,7 +322,8 @@ async function addTable() {
 }
 
 
-// 7. AGREGAR PRODUCTO A LA CUENTA
+
+// 8. AGREGAR PRODUCTO A LA CUENTA
 
 
 async function addProductToTable() {
@@ -316,8 +349,11 @@ async function addProductToTable() {
         item => Number(item.id) === productId
     );
 
-    if (!product || !Number.isFinite(Number(product.price)) ||
-        Number(product.price) < 0) {
+    if (
+        !product ||
+        !Number.isFinite(Number(product.price)) ||
+        Number(product.price) < 0
+    ) {
         alert("El producto seleccionado no tiene un precio válido.");
         return;
     }
@@ -325,7 +361,7 @@ async function addProductToTable() {
     const tables = await getAllRecords("tables");
 
     const table = tables.find(
-        item => item.id === selectedTableId
+        item => Number(item.id) === Number(selectedTableId)
     );
 
     if (!table) {
@@ -338,7 +374,7 @@ async function addProductToTable() {
     }
 
     const existing = table.items.find(
-        item => item.productId === product.id
+        item => Number(item.productId) === Number(product.id)
     );
 
     if (existing) {
@@ -360,91 +396,207 @@ async function addProductToTable() {
 }
 
 
-// 8. RETIRAR PRODUCTO
+
+// 9. RETIRAR PRODUCTO
 
 
 async function removeProductFromTable(index) {
     const tables = await getAllRecords("tables");
 
     const table = tables.find(
-        item => item.id === selectedTableId
+        item => Number(item.id) === Number(selectedTableId)
     );
 
-    if (!table || !table.items[index]) return;
+    if (!table || !Array.isArray(table.items)) return;
+
+    if (!table.items[index]) return;
 
     table.items.splice(index, 1);
+
     table.updatedAt = new Date().toISOString();
 
     await saveRecord("tables", table);
+
+    // Solo actualiza la mesa.
+    // Aquí NO se registra ninguna venta.
 
     await renderTables();
 }
 
 
-// 9. CALCULAR TOTAL
+
+// 10. CALCULAR TOTAL
 
 
 function calculateTotal(items) {
     return items.reduce((total, item) => {
-        return total + (item.price * item.quantity);
+        return total +
+            (Number(item.price) * Number(item.quantity));
     }, 0);
 }
 
 
-// 10. COBRAR Y LIBERAR MESA
+
+// 11. COBRAR Y LIBERAR MESA
 
 
 async function checkoutTable() {
-    const tables = await getAllRecords("tables");
+    if (isCheckingOut) return;
 
-    const table = tables.find(
-        item => item.id === selectedTableId
-    );
+    isCheckingOut = true;
 
-    if (!table || !table.items || table.items.length === 0) {
-        alert("La mesa no tiene productos para cobrar.");
-        return;
+    try {
+        // A. Verificar jornada activa.
+
+        const activeSession = await getActiveCashSession();
+
+        if (!activeSession) {
+            alert(
+                "No puedes cobrar esta mesa porque la caja está cerrada.\n\n" +
+                "Abre una jornada desde el módulo Control de caja."
+            );
+            return;
+        }
+
+        if (activeSession.id === undefined || activeSession.id === null) {
+            alert("La jornada activa no tiene un identificador válido.");
+            return;
+        }
+
+        // B. Buscar mesa.
+
+        const tables = await getAllRecords("tables");
+
+        const table = tables.find(
+            item => Number(item.id) === Number(selectedTableId)
+        );
+
+        if (
+            !table ||
+            !Array.isArray(table.items) ||
+            table.items.length === 0
+        ) {
+            alert("La mesa no tiene productos para cobrar.");
+            return;
+        }
+
+        // C. Calcular total.
+
+        const total = calculateTotal(table.items);
+
+        if (!Number.isFinite(total) || total <= 0) {
+            alert("El total de la cuenta no es válido.");
+            return;
+        }
+
+        // D. Validar medio de pago.
+
+        const paymentElement = document.getElementById("table-payment");
+
+        if (!paymentElement) {
+            alert("No se encontró el selector de medio de pago.");
+            return;
+        }
+
+        const paymentMethod = paymentElement.value;
+
+        const validPaymentMethods = [
+            "cash",
+            "transfer",
+            "card"
+        ];
+
+        if (!validPaymentMethods.includes(paymentMethod)) {
+            alert("Selecciona un método de pago válido.");
+            return;
+        }
+
+        // E. Confirmar cobro.
+
+        const confirmed = confirm(
+            `¿Confirmas el cobro de ${CURRENCY.format(total)} ` +
+            `de ${table.name}?\n\n` +
+            `Medio de pago: ${
+                paymentMethod === "cash"
+                    ? "Efectivo"
+                    : paymentMethod === "card"
+                        ? "Tarjeta"
+                        : "Transferencia"
+            }\n\n` +
+            "La venta quedará asociada a la jornada de caja activa."
+        );
+
+        if (!confirmed) return;
+
+        // F. Crear venta vinculada a caja.
+
+        const sale = {
+            type: "table",
+            table: table.name,
+
+            items: table.items.map(item => ({
+                ...item
+            })),
+
+            total,
+            paymentMethod,
+
+            // Identificador de la jornada de caja.
+            cashSessionId: activeSession.id,
+
+            status: "completed",
+            createdAt: new Date().toISOString()
+        };
+
+        // G. Guardar venta.
+
+        const saleId = await saveRecord("sales", sale);
+
+        if (saleId === undefined || saleId === null) {
+            throw new Error(
+                "No se recibió el identificador de la venta guardada."
+            );
+        }
+
+        // H. Liberar mesa después de guardar la venta.
+
+        table.items = [];
+        table.updatedAt = new Date().toISOString();
+
+        await saveRecord("tables", table);
+
+        // I. Avisar al módulo de caja que hay una nueva venta.
+
+        window.dispatchEvent(
+            new CustomEvent("cafe-pos:data-updated")
+        );
+
+        // J. Actualizar la interfaz de mesas.
+
+        await renderTables();
+
+        alert(
+            `Cobro registrado: ${CURRENCY.format(total)}.\n\n` +
+            "La venta quedó asociada a la jornada activa.\n" +
+            "La mesa está disponible nuevamente."
+        );
+
+    } catch (error) {
+        console.error("Error procesando el cobro:", error);
+
+        alert(
+            "No fue posible completar el cobro.\n\n" +
+            "Revisa la consola para conocer el error."
+        );
+
+    } finally {
+        isCheckingOut = false;
     }
-
-    const total = calculateTotal(table.items);
-
-    const confirmed = confirm(
-        `¿Confirmas el cobro de ${CURRENCY.format(total)} ` +
-        `de ${table.name}?`
-    );
-
-    if (!confirmed) return;
-
-    const paymentMethod =
-        document.getElementById("table-payment").value;
-
-    const sale = {
-        type: "table",
-        table: table.name,
-        items: table.items.map(item => ({ ...item })),
-        total,
-        paymentMethod,
-        status: "completed",
-        createdAt: new Date().toISOString()
-    };
-
-    await saveRecord("sales", sale);
-
-    table.items = [];
-    table.updatedAt = new Date().toISOString();
-
-    await saveRecord("tables", table);
-
-    alert(
-        `Cobro registrado: ${CURRENCY.format(total)}.\n` +
-        "La mesa está disponible nuevamente."
-    );
-
-    await renderTables();
 }
 
 
-// 11. PROTEGER TEXTO
+
+// 12. PROTEGER TEXTO
 
 
 function escapeHTML(value) {
